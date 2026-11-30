@@ -191,9 +191,9 @@ export default function LibraryPricingPage() {
           <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-xs">
             <FoliumSmallLogo />
           </div>
-          <span className="font-serif text-2xl text-on-surface group-hover:text-primary transition-colors">
+          {/* <span className="font-serif text-2xl text-on-surface group-hover:text-primary transition-colors">
             folium
-          </span>
+          </span> */}
         </Link>
 
         <div className="flex items-center gap-4">
