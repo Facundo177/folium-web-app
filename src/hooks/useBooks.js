@@ -7,13 +7,14 @@ const catalogCache = new Map(); // cacheKey -> { books, totalCount, timestamp }
 const CACHE_TTL = 3 * 60 * 1000; // 3 minutos de retención
 
 const buildKey = (f) =>
-  `${f.search || ''}|${f.genre || ''}|${f.year || ''}|${f.page || 1}|${f.page_size || 20}`;
+  `${f.search || ''}|${f.genre || ''}|${f.year_min || ''}|${f.year_max || ''}|${f.page || 1}|${f.page_size || 20}`;
 
 const readFiltersFromSearchParams = (searchParams, defaults) => {
   const parsedPage = parseInt(searchParams.get('page'), 10);
   return {
     genre: searchParams.get('genre') ?? defaults.genre,
-    year: searchParams.get('year') ?? defaults.year,
+    year_min: searchParams.get('year_min') ?? defaults.year_min,
+    year_max: searchParams.get('year_max') ?? defaults.year_max,
     search: searchParams.get('search') ?? defaults.search,
     page: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : defaults.page,
     page_size: defaults.page_size,
@@ -31,7 +32,8 @@ export function useBooks(initialFilters = {}, { syncUrl = false } = {}) {
 
   const defaultFiltersRef = useRef({
     genre: '',
-    year: '',
+    year_min: '',
+    year_max: '',
     search: '',
     page: 1,
     page_size: 20,
@@ -91,7 +93,8 @@ export function useBooks(initialFilters = {}, { syncUrl = false } = {}) {
     const params = {};
     if (currentFilters.search)    params.search    = currentFilters.search;
     if (currentFilters.genre)     params.genre     = currentFilters.genre;
-    if (currentFilters.year)      params.year      = currentFilters.year;
+    if (currentFilters.year_min)  params.year_min  = currentFilters.year_min;
+    if (currentFilters.year_max)  params.year_max  = currentFilters.year_max;
     params.page      = currentFilters.page;
     params.page_size = currentFilters.page_size;
 
@@ -131,7 +134,8 @@ export function useBooks(initialFilters = {}, { syncUrl = false } = {}) {
       const nextParams = new URLSearchParams();
       if (nextFilters.search) nextParams.set('search', nextFilters.search);
       if (nextFilters.genre) nextParams.set('genre', nextFilters.genre);
-      if (nextFilters.year) nextParams.set('year', String(nextFilters.year));
+      if (nextFilters.year_min) nextParams.set('year_min', String(nextFilters.year_min));
+      if (nextFilters.year_max) nextParams.set('year_max', String(nextFilters.year_max));
       if (nextFilters.page && nextFilters.page > 1) {
         nextParams.set('page', String(nextFilters.page));
       }
@@ -148,7 +152,8 @@ export function useBooks(initialFilters = {}, { syncUrl = false } = {}) {
       if (
         prev.search === fromUrl.search &&
         prev.genre === fromUrl.genre &&
-        prev.year === fromUrl.year &&
+        prev.year_min === fromUrl.year_min &&
+        prev.year_max === fromUrl.year_max &&
         prev.page === fromUrl.page
       ) {
         return prev;

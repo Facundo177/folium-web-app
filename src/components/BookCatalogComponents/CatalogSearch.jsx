@@ -109,11 +109,11 @@ export default function CatalogSearch({
             categories={categories}
             activeCategory={filters?.genre || null}
             setActiveCategory={(cat) => setFilters({ genre: cat || "" })}
-            yearRange={{
-              start: filters?.year || "",
-              end: "",
-            }}
-            setYearRange={(range) => setFilters({ year: range.start || "" })}
+            yearMin={filters?.year_min || ""}
+            yearMax={filters?.year_max || ""}
+            onYearRangeChange={({ yearMin, yearMax }) =>
+              setFilters({ year_min: yearMin || "", year_max: yearMax || "" })
+            }
           />
         </aside>
 
