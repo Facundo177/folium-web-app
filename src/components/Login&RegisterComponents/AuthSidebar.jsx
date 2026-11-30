@@ -47,7 +47,7 @@ export default function AuthSidebar({ handleLandingButtonClick, onDemoAccountSel
       {/* Footer / Cuentas de Prueba */}
       {/* {import.meta.env.DEV && 
       } */}
-      <div className="mt-12 pt-8 border-t border-on-primary-container/20">
+      {/* <div className="mt-12 pt-8 border-t border-on-primary-container/20">
         <h3 className="text-label-caps text-on-primary-container/70 mb-4">
           CUENTAS DE PRUEBA
         </h3>
@@ -72,7 +72,7 @@ export default function AuthSidebar({ handleLandingButtonClick, onDemoAccountSel
             </button>
           ))}
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
