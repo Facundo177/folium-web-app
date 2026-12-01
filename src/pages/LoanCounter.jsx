@@ -986,77 +986,48 @@ export default function LoanCounter() {
       {/* =========================================================
           MODAL DE CONFIRMACIÓN DE ÉXITO DEL PRÉSTAMO
       ========================================================= */}
-      {successModal.isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
-        >
-          <div className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl overflow-hidden font-sans">
-            <div className="p-6 flex flex-col items-center text-center">
-              <div className="w-14 h-14 rounded-full bg-secondary/15 text-secondary flex items-center justify-center mb-4">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h2 className="font-serif text-xl font-bold text-on-surface mb-1">
-                ¡Préstamo Registrado con Éxito!
-              </h2>
-              <p className="text-xs text-on-surface-variant mb-5">
-                El ejemplar ha sido asignado físicamente y registrado en el sistema.
-              </p>
-
-              {/* Ficha Resumen */}
-              <div className="w-full p-4 bg-surface-container-low border border-outline-variant rounded-lg text-left text-xs flex flex-col gap-2 mb-6">
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Préstamo ID:</span>
-                  <span className="font-sans tabular-nums font-bold">#{successModal.loanData?.id}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Lector:</span>
-                  <span className="font-bold">
-                    {successModal.loanData?.userObj?.full_name || successModal.loanData?.userObj?.username} (DNI: {successModal.loanData?.userObj?.dni})
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Libro:</span>
-                  <span className="font-bold">
-                    {successModal.loanData?.bookObj?.title}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Ejemplar:</span>
-                  <span className="font-sans tabular-nums font-bold">
-                    #{successModal.loanData?.itemObj?.inventory_code}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-outline-variant/50 pt-1.5 text-primary font-bold">
-                  <span>Devolución antes de:</span>
-                  <span>
-                    {new Date(successModal.loanData?.due_at).toLocaleDateString("es-AR")}
-                  </span>
-                </div>
-              </div>
-
-              {/* Botones de Acción */}
-              <div className="flex flex-col sm:flex-row gap-2.5 w-full">
-                <button
-                  type="button"
-                  onClick={resetAll}
-                  className="flex-1 py-2.5 px-4 bg-primary text-on-primary font-bold text-xs uppercase tracking-wider rounded-lg shadow-sm hover:opacity-90 transition-all cursor-pointer"
-                >
-                  Realizar Otro Préstamo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/librarian/loans")}
-                  className="flex-1 py-2.5 px-4 bg-surface-container text-on-surface border border-outline-variant font-bold text-xs uppercase tracking-wider rounded-lg hover:bg-surface-variant transition-colors cursor-pointer"
-                >
-                  Ver Control
-                </button>
-              </div>
-            </div>
-          </div>
+      <FeedbackModal
+        isOpen={successModal.isOpen}
+        type="success"
+        title="¡Préstamo Registrado con Éxito!"
+        message="El ejemplar ha sido asignado físicamente y registrado en el sistema."
+        confirmText="Ver Control"
+        cancelText="Realizar Otro Préstamo"
+        onConfirm={() => navigate("/librarian/loans")}
+        onClose={resetAll}
+      >
+      {/* Ficha Resumen */}
+      <div className="w-full p-4 bg-surface-container-low border border-outline-variant rounded-sm text-left text-xs flex flex-col gap-2">
+        <div className="flex justify-between">
+          <span className="text-on-surface-variant">Préstamo ID:</span>
+          <span className="font-sans tabular-nums font-bold">#{successModal.loanData?.id}</span>
         </div>
-      )}
+        <div className="flex justify-between">
+          <span className="text-on-surface-variant">Lector:</span>
+          <span className="font-bold">
+            {successModal.loanData?.userObj?.full_name || successModal.loanData?.userObj?.username} (DNI: {successModal.loanData?.userObj?.dni})
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-on-surface-variant">Libro:</span>
+          <span className="font-bold">
+            {successModal.loanData?.bookObj?.title}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-on-surface-variant">Ejemplar:</span>
+          <span className="font-sans tabular-nums font-bold">
+            #{successModal.loanData?.itemObj?.inventory_code}
+          </span>
+        </div>
+        <div className="flex justify-between border-t border-outline-variant/50 pt-1.5 text-primary font-bold">
+          <span>Devolución antes de:</span>
+          <span>
+            {new Date(successModal.loanData?.due_at).toLocaleDateString("es-AR")}
+          </span>
+        </div>
+      </div>
+      </FeedbackModal>
     </div>
   );
 }

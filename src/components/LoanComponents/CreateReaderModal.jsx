@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useId } from "react";
+import { createPortal } from "react-dom";
 import { userService } from "../../api/services/userService";
 import {
   X,
@@ -31,6 +32,9 @@ export default function CreateReaderModal({
   const [copyStatus, setCopyStatus] = useState("");
   const firstInputRef = useRef(null);
   const wasOpenRef = useRef(false);
+  const dialogRef = useRef(null);
+  const pressedOutsideRef = useRef(false);
+  const headingId = useId();
 
   const handleClose = useCallback(() => {
     setCreatedReader(null);
@@ -64,15 +68,33 @@ export default function CreateReaderModal({
     }, 50);
   }, [isOpen, initialDni]);
 
-  // Cerrar con Escape
+  // Sincronización del estado isOpen con el elemento nativo <dialog>
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") handleClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, handleClose]);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen && !dialog.open) dialog.showModal();
+    else if (!isOpen && dialog.open) dialog.close();
+  }, [isOpen]);
+
+  // Escape nativo (evento cancel)
+  const handleCancel = (e) => {
+    e.preventDefault();
+    if (!isSubmitting) handleClose();
+  };
+
+  // Light Dismiss (clic afuera sobre el ::backdrop)
+  const isOutside = (e) => {
+    const r = dialogRef.current?.getBoundingClientRect();
+    if (!r) return false;
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  const handlePointerDown = (e) => {
+    pressedOutsideRef.current = isOutside(e);
+  };
+  const handlePointerUp = (e) => {
+    if (isSubmitting) return;
+    if (pressedOutsideRef.current && isOutside(e)) handleClose();
+  };
 
   if (!isOpen) return null;
 
@@ -192,28 +214,22 @@ export default function CreateReaderModal({
     }
   };
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-reader-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      onCancel={handleCancel}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      aria-labelledby={headingId}
+      className="p-0 border-0 bg-transparent rounded-sm shadow-2xl max-w-lg w-[calc(100%-2rem)] mx-auto my-auto overflow-hidden animate-fade-in backdrop:bg-black/65 backdrop:backdrop-blur-xs focus:outline-none"
     >
-      <div
-        className="w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-xl shadow-2xl overflow-hidden flex flex-col font-sans transition-all"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Cabecera del Modal */}
+      <div className="bg-surface border border-outline-variant rounded-sm overflow-hidden font-sans">
+        {/* Cabecera */}
         <div className="px-6 py-4 bg-surface-container border-b border-outline-variant flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <UserPlus className="w-5 h-5" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <UserPlus className="w-6 h-6 shrink-0 text-primary" />
             <div>
-              <h2
-                id="create-reader-modal-title"
-                className="text-lg font-serif font-bold text-on-surface leading-tight"
-              >
+              <h2 id={headingId} className="text-headline-sm font-serif text-on-surface">
                 Alta Rápida de Lector
               </h2>
               <p className="text-xs text-on-surface-variant">
@@ -223,8 +239,9 @@ export default function CreateReaderModal({
           </div>
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={handleClose}
-            className="p-1.5 text-on-surface-variant hover:text-on-surface rounded-lg hover:bg-surface-variant transition-colors cursor-pointer"
+            className="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer disabled:opacity-50"
             aria-label="Cerrar modal"
           >
             <X className="w-5 h-5" />
@@ -242,7 +259,7 @@ export default function CreateReaderModal({
               Comparte esta contraseña temporal con el lector para que pueda
               iniciar sesión. Podrá cambiarla desde su perfil.
             </p>
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3">
+            <div className="rounded-sm border border-outline-variant bg-surface-container-low p-3">
               <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                 Usuario
               </p>
@@ -287,7 +304,7 @@ export default function CreateReaderModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="rounded-lg bg-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-on-primary hover:opacity-90"
+                className="rounded-sm bg-primary px-5 py-2 text-xs font-semibold uppercase tracking-wider text-on-primary hover:opacity-90 cursor-pointer shadow-sm"
               >
                 Listo
               </button>
@@ -296,7 +313,7 @@ export default function CreateReaderModal({
         ) : (
         <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
           {generalError && (
-            <div className="p-3 bg-error/10 border border-error/30 rounded-lg flex items-start gap-2 text-error text-xs">
+            <div className="p-3 bg-error/10 border border-error/30 rounded-sm flex items-start gap-2 text-error text-xs">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{generalError}</span>
             </div>
@@ -318,7 +335,7 @@ export default function CreateReaderModal({
               value={formData.dni}
               onChange={handleChange}
               placeholder="Ej: 42123456"
-              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary font-sans tabular-nums"
+              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-sm text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary font-sans tabular-nums"
               required
             />
             {fieldErrors.dni && <FieldError error={fieldErrors.dni} />}
@@ -340,7 +357,7 @@ export default function CreateReaderModal({
                 value={formData.first_name}
                 onChange={handleChange}
                 placeholder="Ej: María"
-                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-sm text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
                 required
               />
               {fieldErrors.first_name && <FieldError error={fieldErrors.first_name} />}
@@ -360,7 +377,7 @@ export default function CreateReaderModal({
                 value={formData.last_name}
                 onChange={handleChange}
                 placeholder="Ej: Gonzalez"
-                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+                className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-sm text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
                 required
               />
               {fieldErrors.last_name && <FieldError error={fieldErrors.last_name} />}
@@ -382,7 +399,7 @@ export default function CreateReaderModal({
               value={formData.email}
               onChange={handleChange}
               placeholder="ejemplo@correo.com"
-              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-sm text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
               required
             />
             {fieldErrors.email && <FieldError error={fieldErrors.email} />}
@@ -408,7 +425,7 @@ export default function CreateReaderModal({
               value={formData.username}
               onChange={handleChange}
               placeholder="lector_42123456"
-              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary font-sans tabular-nums text-xs"
+              className="w-full px-3.5 py-2.5 bg-surface-container-low border border-outline-variant rounded-sm text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary font-sans tabular-nums text-xs"
             />
             {fieldErrors.username && <FieldError error={fieldErrors.username} />}
           </div>
@@ -419,7 +436,7 @@ export default function CreateReaderModal({
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-on-surface hover:bg-surface-container rounded-lg transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold uppercase tracking-wider border border-outline-variant text-on-surface hover:bg-surface-container rounded-sm cursor-pointer disabled:opacity-50 transition-colors"
             >
               Cancelar
             </button>
@@ -427,7 +444,7 @@ export default function CreateReaderModal({
               id="btn-submit-create-reader"
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-on-primary font-bold text-xs uppercase tracking-wider rounded-lg shadow-sm hover:opacity-90 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-5 py-2 bg-primary text-on-primary font-semibold text-xs uppercase tracking-wider rounded-sm shadow-sm hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
@@ -445,6 +462,7 @@ export default function CreateReaderModal({
         </form>
         )}
       </div>
-    </div>
+    </dialog>,
+    document.body
   );
 }
